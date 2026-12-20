@@ -72,16 +72,24 @@ test('only a startup access refusal triggers the account screen', async () => {
   }
 });
 
-test('usage limits are named before and after session creation', async () => {
-  for (const [code, started, limited] of [
-    ['quota_exceeded', false, true], ['rate_limit_exceeded', true, true],
-    ['usage_limit_reached', true, true], ['invalid_access_token', false, false],
-  ]) {
-    const {client, receive} = setup();
-    client.answer({session,transport});
-    if (started) await receive(created);
-    await assert.rejects(receive({type:'error', error:{code}}),
-      e => (e.code === 'SKYDIVE_LIMIT') === limited);
+test('only structured usage limits are named before and during a voice session', async () => {
+  for (const started of [false, true]) {
+    for (const [error, limited] of [
+      [{code:'rate_limit_exceeded'}, true],
+      [{type:'usage_limit_reached'}, true],
+      [{code:'usage_limit_reached'}, true],
+      [{code:'quota_exceeded'}, false],
+      [{code:'input_size_limit_exceeded'}, false],
+      [{message:'Video exceeds size limit'}, false],
+      [{message:'rate_limit_exceeded'}, false],
+      [{code:'invalid_access_token'}, false],
+    ]) {
+      const client = typedSession({voice:true, ready:() => {}});
+      client.answer({session,transport});
+      if (started) await client.receive(JSON.stringify(created));
+      await assert.rejects(client.receive(JSON.stringify({type:'error', error})),
+        e => (e.code === 'SKYDIVE_LIMIT') === limited);
+    }
   }
 });
 

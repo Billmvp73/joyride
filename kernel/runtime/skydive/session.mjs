@@ -28,7 +28,7 @@ function validate(instruction) {
 // A startup error can contain arbitrary text, including the offer. Report
 // only recognized categories and names of fields this client constructs.
 function serviceError(event, beforeCreation) {
-  const {code, message} = event.error ?? event;
+  const {code, type, message} = event.error ?? event;
   const reason = [code, message, event.error].filter(v => typeof v === 'string').join(' ').toLowerCase();
   const terms = reason.split(/[^a-z]+/);
   const categories = [
@@ -39,13 +39,16 @@ function serviceError(event, beforeCreation) {
     'command','status','result','results','interrupted','cancelled','failed','code','timestamp','error','value',
   ].filter(name => terms.includes(name));
   const error = Error('Skydive service error' + (categories.length ? ' (' + categories.join(',') + ')' : ''));
+  // A message can mention an unrelated limit, such as the input size.
+  if ([code, type].some(id => id === 'rate_limit_exceeded' || id === 'usage_limit_reached')) {
+    error.code = 'SKYDIVE_LIMIT';
+    return error;
+  }
   // Only a refusal before session.created guarantees that neither text
   // nor a frame could have reached the peer.
   if (beforeCreation && categories.includes('platform')) error.code = 'SKYDIVE_PLATFORM';
   else if (beforeCreation && /\b(entitlement|forbidden|not entitled|access denied|permission denied|no access|not have access|(?:don|doesn) t have access|skydive access required|skydive (is )?not enabled)\b/.test(terms.join(' ')))
     error.code = 'SKYDIVE_ACCESS';
-  // Usage limits can end a session at any point. Name them so the user knows to wait.
-  else if (categories.includes('quota') || categories.includes('limit')) error.code = 'SKYDIVE_LIMIT';
   return error;
 }
 
