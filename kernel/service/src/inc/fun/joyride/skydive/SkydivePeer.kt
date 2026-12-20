@@ -82,13 +82,11 @@ internal class SkydivePeer(private val owner: SkydiveForeground, private val tas
 
     fun setRecording(enabled: Boolean, applied: () -> Unit) {
         scope.launch {
-            if (closed) return@launch
+            if (closed || !voice || (enabled && owner.muted != false)) return@launch
             try {
-                if (voice) {
-                    if (enabled) pc!!.setAudioRecording(true)
-                    check(mic!!.setEnabled(enabled))
-                    if (!enabled) pc!!.setAudioRecording(false)
-                }
+                if (enabled) pc!!.setAudioRecording(true)
+                check(mic!!.setEnabled(enabled))
+                if (!enabled) pc!!.setAudioRecording(false)
                 main.post { if (!closed) applied() }
             } catch (_: Exception) { finish("Could not update microphone") }
         }
@@ -147,7 +145,7 @@ internal class SkydivePeer(private val owner: SkydiveForeground, private val tas
                 peer.setAudioRecording(false)
                 if (voice) {
                     val source = f.createAudioSource(MediaConstraints()).also { audio = it }
-                    mic = f.createAudioTrack("mic", source).apply { setEnabled(false) }
+                    mic = f.createAudioTrack("mic", source).apply { check(setEnabled(false)) }
                     peer.addTransceiver(mic, RtpTransceiver.RtpTransceiverInit(SEND_RECV))
                 } else peer.addTransceiver(MediaStreamTrack.MediaType.MEDIA_TYPE_AUDIO,
                     RtpTransceiver.RtpTransceiverInit(SEND_ONLY))
@@ -227,10 +225,6 @@ internal class SkydivePeer(private val owner: SkydiveForeground, private val tas
                 capture = capturer
                 live = true
                 capturer.startCapture(size.first, size.second, SkydiveVideo.MAX_FPS)
-                if (voice && !closed) {
-                    pc!!.setAudioRecording(true)
-                    mic!!.setEnabled(true)
-                }
                 main.post { if (!closed) owner.connected(voice) }
             } catch (_: Exception) { finish("Screen capture failed") }
         }

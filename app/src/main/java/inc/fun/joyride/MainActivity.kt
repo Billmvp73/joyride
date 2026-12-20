@@ -403,7 +403,7 @@ class MainActivity : ComponentActivity() {
         val session = SkydiveForeground.active
         if (session != null) {
             val current = session.muted ?: return
-            options.menu.add(if (current) "Unmute microphone" else "Mute microphone").setOnMenuItemClickListener {
+            options.menu.add(if (current) R.string.unmute_microphone else R.string.mute_microphone).setOnMenuItemClickListener {
                 session.setMicrophoneMuted(!current)
                 true
             }
