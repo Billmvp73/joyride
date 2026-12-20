@@ -210,12 +210,11 @@ const inkText = {type:'computer.ink',tool:'text1',points:['150,240'],color:'blue
 const stroke = {type:'computer.ink',tool:'pen',points:['105,90','100,95','105,100'],color:'blue',size:4};
 const clearInk = {type:'computer.annotations.clear'};
 
-test('named orange matches explicit orange for pens and captions', () => {
+test('pens and captions pass color names and hex values through to the renderer', () => {
   for (const mark of [stroke, inkText]) {
-    const tint = color => desktopInk({...mark, color}, frame(1)).color;
-    for (const name of ['orange', 'Orange', 'ORANGE']) assert.equal(tint(name), '#FF8000');
-    assert.equal(tint('#FFA500'), '#FFA500');
-    assert.equal(tint('blue'), 'blue');
+    for (const color of ['orange', 'Orange', 'PINK', '#FFA500']) {
+      assert.equal(desktopInk({...mark, color}, frame(1)).color, color);
+    }
   }
 });
 
