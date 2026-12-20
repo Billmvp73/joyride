@@ -1,0 +1,18 @@
+buildscript {
+    repositories { google(); mavenCentral() }
+    dependencies { classpath 'com.android.tools.build:gradle:8.13.2' }
+}
+apply plugin: 'com.android.application'
+
+android {
+    namespace 'dev.local.probe'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'dev.local.probe'
+        minSdk 34
+        targetSdk 34
+        versionCode 1
+        versionName "0.1"
+    }
+}
+repositories { google(); mavenCentral() }
