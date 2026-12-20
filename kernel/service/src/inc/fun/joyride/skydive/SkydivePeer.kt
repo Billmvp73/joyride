@@ -65,6 +65,7 @@ internal class SkydivePeer(private val owner: SkydiveForeground, private val tas
             SkydiveCalls.Outcome.FINISHED -> finish(null)
             SkydiveCalls.Outcome.FAILED -> finish("Session declined or interrupted")
             SkydiveCalls.Outcome.ACCESS_DENIED -> finish("Skydive access denied", denied = true)
+            SkydiveCalls.Outcome.LIMITED -> finish(USAGE_LIMIT_MESSAGE)
         }
     }, owner::dispatch)
     private fun finish(reason: String?, denied: Boolean = false) {
@@ -182,7 +183,8 @@ internal class SkydivePeer(private val owner: SkydiveForeground, private val tas
                 Description().also { peer.setRemoteDescription(it,
                     SessionDescription(SessionDescription.Type.ANSWER, answer.sdp())) }.await()
             } catch (e: SkydiveSignaling.Status) {
-                finish("Skydive HTTP ${e.code} ${e.category}", e.accessDenied())
+                if (e.usageLimited()) finish(USAGE_LIMIT_MESSAGE)
+                else finish("Skydive HTTP ${e.code} ${e.category}".trimEnd(), e.accessDenied())
             } catch (e: Exception) {
                 Log.w("Joyride", "$stage failed: " + e.javaClass.simpleName)
                 finish("$stage failed")
@@ -256,6 +258,7 @@ internal class SkydivePeer(private val owner: SkydiveForeground, private val tas
     }
 
     companion object {
+        private const val USAGE_LIMIT_MESSAGE = "Skydive usage limit reached"
         private var initialized = false
         @Synchronized private fun initialize(context: Context) {
             if (initialized) return
